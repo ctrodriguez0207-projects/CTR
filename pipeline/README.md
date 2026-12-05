@@ -1,0 +1,26 @@
+# Formed weekly short-form pipeline
+
+Weekly loop: top 5 eligible Reels → 5 edits each (A–E) → Instagram Trial Reels + YouTube Shorts.
+
+## Variants
+| | Pace | Edit | Hook angle |
+|---|---|---|---|
+| A | 1.0× | original | stronger on-screen hook |
+| B | 0.9× | original | the viewer's problem |
+| C | 1.1× | dead air trimmed (gaps > 0.5s cut to 0.24s) | the result or takeaway |
+| D | 1.0× | subtle warm grade, 1.12× punch-in on first 2s | curiosity |
+| E | 1.0× | strongest line cold-opened in first 2s | speaks directly to the viewer |
+
+Captions (SRT timed to the original) are re-timed through every cut and speed change.
+Hook: top safe zone (y≥260). Captions: above bottom UI (560px margin), clear of right button rail.
+Output: 1080×1920 H.264/AAC, `exports/<week>/formed_<week>_<reelId>_<variant>.mp4`.
+
+## Run
+```bash
+python3 pipeline/make_variants.py jobs/<reelId>.json --week 2026-W49   # see docstring for job format
+python3 pipeline/ledger.py plan --week 2026-W49 --start 2026-12-07 <reelId1> ... <reelId5>
+python3 pipeline/ledger.py check  --reel <id> --variant A --platform instagram_trial   # before each upload
+python3 pipeline/ledger.py record --week 2026-W49 --reel <id> --variant A --platform instagram_trial --post-id <id>
+```
+`ledger/posts.csv` is the dedup log (reel, variant, platform, slot, post ID, status). Rows stay
+`ready_manual` until a scheduler that supports Trial Reels returns a post ID.
