@@ -4,7 +4,8 @@
   plan:   python3 pipeline/ledger.py plan --week 2026-W49 --start 2026-12-07 R1 R2 R3 R4 R5
           Writes a rotation (A of every reel, then B of every reel, ...) so edits of the
           same Reel never run back-to-back, spread across 7 days, for both platforms.
-          Rows start as status=ready_manual until a scheduler confirms a post ID.
+          Rows start as status=ready_manual until a post ID is recorded.
+          Trial Reel rules: max 5/day, >= 60 min apart, 10am-8pm ET.
   record: python3 pipeline/ledger.py record --week W --reel R --variant A --platform youtube_shorts --post-id XYZ
           Refuses to record a second post for the same (reel, variant, platform).
   check:  python3 pipeline/ledger.py check --reel R --variant A --platform instagram_trial
@@ -20,8 +21,23 @@ LEDGER = os.path.join(os.path.dirname(__file__), "..", "ledger", "posts.csv")
 FIELDS = ["week", "source_reel_id", "variant", "platform", "file", "slot",
           "scheduled_post_id", "status", "updated"]
 PLATFORMS = ["instagram_trial", "youtube_shorts"]
-# Posting slots (local time). 25 edits over 7 days -> 3-4 per day.
-SLOT_TIMES = ["07:15", "12:10", "17:40", "20:05"]
+# Posting rules (user, 2026-12-05): Trial Reels max 5/day, >= 60 min apart,
+# between 10:00 and 20:00 US Eastern. Spread across at least 7 days.
+TZ = "America/New_York"
+WINDOW_START, WINDOW_END = 10 * 60, 20 * 60  # minutes after midnight, ET
+MAX_PER_DAY = 5
+MIN_GAP_MIN = 60
+MIN_DAYS = 7
+
+
+def day_slots(n):
+    """n evenly spaced HH:MM times inside the window (last slot ends 15 min before close)."""
+    assert 1 <= n <= MAX_PER_DAY
+    first, last = WINDOW_START + 20, WINDOW_END - 15
+    step = (last - first) / (n - 1) if n > 1 else 0
+    mins = [round(first + i * step) for i in range(n)] if n > 1 else [(first + last) // 2]
+    assert all(b - a >= MIN_GAP_MIN for a, b in zip(mins, mins[1:]))
+    return [f"{m // 60:02d}:{m % 60:02d}" for m in mins]
 
 
 def load():
@@ -52,11 +68,16 @@ def plan(args):
     rows = load()
     order = [(reel, v) for v in "ABCDE" for reel in args.reels]
     start = dt.date.fromisoformat(args.start)
-    per_day = -(-len(order) // 7)
+    days = max(MIN_DAYS, -(-len(order) // MAX_PER_DAY))
+    # spread as evenly as possible: first (len % days) days get one extra post
+    base, extra = divmod(len(order), days)
+    slots = []
+    for d in range(days):
+        n = base + (1 if d < extra else 0)
+        if n:
+            slots += [f"{start + dt.timedelta(days=d)} {t} ET" for t in day_slots(n)]
     added = 0
-    for i, (reel, v) in enumerate(order):
-        day = start + dt.timedelta(days=i // per_day)
-        slot = f"{day} {SLOT_TIMES[i % per_day]}"
+    for (reel, v), slot in zip(order, slots):
         for p in PLATFORMS:
             if any(key(r) == (reel, v, p) for r in rows):
                 continue

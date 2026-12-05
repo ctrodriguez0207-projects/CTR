@@ -22,5 +22,6 @@ python3 pipeline/ledger.py plan --week 2026-W49 --start 2026-12-07 <reelId1> ...
 python3 pipeline/ledger.py check  --reel <id> --variant A --platform instagram_trial   # before each upload
 python3 pipeline/ledger.py record --week 2026-W49 --reel <id> --variant A --platform instagram_trial --post-id <id>
 ```
+Trial Reel slots: max 5/day, at least 60 min apart, 10am–8pm ET, spread over 7+ days.
 `ledger/posts.csv` is the dedup log (reel, variant, platform, slot, post ID, status). Rows stay
 `ready_manual` until a scheduler that supports Trial Reels returns a post ID.
