@@ -9,10 +9,6 @@
   12.7,
   17.0
  ],
- "hook_band": [
-  40,
-  690
- ],
  "hooks": {
   "A": "How to eat on a cut:\nthe full list",
   "B": "Cutting and\nstarving all day?",
@@ -20,5 +16,6 @@
   "D": "The cutting drink\nyou didn't expect",
   "E": "Trying to lean out?\nEat these"
  },
- "crf": 21
+ "crf": 21,
+ "hook_y": 700
 }

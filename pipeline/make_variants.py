@@ -172,7 +172,7 @@ def ass_escape(text):
 HOOK_SECS = 2.6
 
 
-def write_ass(path, hook, cues, hook_secs=HOOK_SECS, band=None):
+def write_ass(path, hook, cues, hook_secs=HOOK_SECS, band=None, hook_y=None):
     header = f"""[Script Info]
 ScriptType: v4.00+
 PlayResX: {W}
@@ -183,6 +183,7 @@ ScaledBorderAndShadow: yes
 [V4+ Styles]
 Format: Name, Fontname, Fontsize, PrimaryColour, SecondaryColour, OutlineColour, BackColour, Bold, Italic, Underline, StrikeOut, ScaleX, ScaleY, Spacing, Angle, BorderStyle, Outline, Shadow, Alignment, MarginL, MarginR, MarginV, Encoding
 Style: Hook,{FONT},90,&H00FFFFFF,&H00FFFFFF,&H00000000,&HB4000000,-1,0,0,0,100,100,0,0,3,18,0,8,{MARGIN_L},{MARGIN_R},{HOOK_TOP},1
+Style: HookO,{FONT},84,&H00FFFFFF,&H00FFFFFF,&H00000000,&H80000000,-1,0,0,0,100,100,0,0,1,8,4,5,{MARGIN_L},{MARGIN_R},0,1
 Style: Cap,{FONT},60,&H00FFFFFF,&H00FFFFFF,&H00000000,&H64000000,-1,0,0,0,100,100,0,0,1,6,2,2,{MARGIN_L},{MARGIN_R},{CAPTION_BOTTOM},1
 
 [Events]
@@ -190,9 +191,12 @@ Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text
 """
     if band:  # centre the hook in the solid band drawn by build_filter
         tag = f"{{\\an5\\pos({W // 2},{(band[0] + band[1]) // 2})\\bord5\\3c&H000000&\\4a&HFF&}}"
+    elif hook_y:  # no box: bold white text with a thick black outline, centred at hook_y
+        tag = f"{{\\an5\\pos({W // 2},{hook_y})\\fad(0,200)}}"
     else:
         tag = "{\\fad(0,200)}"
-    ev = [f"Dialogue: 1,{ass_time(0)},{ass_time(hook_secs)},Hook,,0,0,0,,{tag}{ass_escape(hook)}"]
+    style = "HookO" if (hook_y and not band) else "Hook"
+    ev = [f"Dialogue: 1,{ass_time(0)},{ass_time(hook_secs)},{style},,0,0,0,,{tag}{ass_escape(hook)}"]
     for a, b, text in cues:
         ev.append(f"Dialogue: 0,{ass_time(a)},{ass_time(b)},Cap,,0,0,0,,{ass_escape(text)}")
     with open(path, "w", encoding="utf-8") as f:
@@ -240,7 +244,7 @@ def render_variant(job, letter, week, out_dir):
     with tempfile.TemporaryDirectory() as td:
         ass = os.path.join(td, "subs.ass")
         band = job.get("hook_band")
-        write_ass(ass, job["hooks"][letter], cues, band=band)
+        write_ass(ass, job["hooks"][letter], cues, band=band, hook_y=job.get("hook_y"))
         cmd = ["ffmpeg", "-y", "-hide_banner", "-loglevel", "error", "-i", job["source"],
                "-filter_complex", build_filter(plan, has_audio, ass, band), "-map", "[vout]"]
         cmd += ["-map", "[aout]", "-c:a", "aac", "-b:a", "192k"] if has_audio else ["-an"]

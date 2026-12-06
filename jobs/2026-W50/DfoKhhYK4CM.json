@@ -9,10 +9,6 @@
   47.6,
   51.1
  ],
- "hook_band": [
-  40,
-  600
- ],
  "hooks": {
   "A": "8 meals I rotate\nto get shredded",
   "B": "Dieting harder than\nit needs to be?",
@@ -20,5 +16,6 @@
   "D": "Why I never spend\nhours cooking to diet",
   "E": "You don't need a crazy\ndiet to get shredded"
  },
- "crf": 21
+ "crf": 21,
+ "hook_y": 700
 }

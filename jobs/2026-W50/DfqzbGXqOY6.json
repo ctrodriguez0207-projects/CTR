@@ -9,10 +9,6 @@
   45.15,
   48.15
  ],
- "hook_band": [
-  40,
-  600
- ],
  "hooks": {
   "A": "8 simple meals to build\nmuscle, not fat",
   "B": "Eating a ton but\nstill not growing?",
@@ -20,5 +16,6 @@
   "D": "The easiest way I get\ncalories in all day",
   "E": "Skinny? You don't need\nto dirty bulk"
  },
- "crf": 21
+ "crf": 21,
+ "hook_y": 700
 }

@@ -9,10 +9,6 @@
   37.45,
   41.0
  ],
- "hook_band": [
-  40,
-  600
- ],
  "hooks": {
   "A": "The exact meals I eat\nto get lean",
   "B": "Trying to get lean\nbut always hungry?",
@@ -20,5 +16,6 @@
   "D": "Why my lean diet never\nfeels like a diet",
   "E": "Work a 9–5?\nEat like this to get lean"
  },
- "crf": 21
+ "crf": 21,
+ "hook_y": 700
 }

@@ -9,10 +9,6 @@
   12.7,
   17.0
  ],
- "hook_band": [
-  40,
-  690
- ],
  "hooks": {
   "A": "How to eat on a bulk:\ncarbs to drinks",
   "B": "Can't gain weight\nno matter what?",
@@ -20,5 +16,6 @@
   "D": "The bulking drinks\nmost guys skip",
   "E": "Hardgainer?\nEat these to bulk"
  },
- "crf": 21
+ "crf": 21,
+ "hook_y": 700
 }
