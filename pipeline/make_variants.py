@@ -12,6 +12,8 @@ JOB.json (one per source Reel):
   "source": "originals/C1234567890.mp4", # clean original, no IG text/watermark
   "captions": "originals/C1234567890.srt", # optional, timed to the ORIGINAL clip
   "strong_moment": [7.4, 10.2],           # seconds in the original, used by variant E
+  "hook_band": [180, 600],                # optional: solid band (y0, y1 px of 1920) behind the hook,
+                                          # for sources with a burned-in title to cover for 2.6 s
   "hooks": {                              # on-screen hooks; must match what's actually said
     "A": "...", "B": "...", "C": "...", "D": "...", "E": "..."
   }
@@ -81,6 +83,21 @@ def detect_speech_segments(path, duration):
     return keep or [(0.0, duration)]
 
 
+def snap_quiet(path, t, window=0.3):
+    """Move a cut point to the quietest 20 ms inside +/- window seconds (avoid clipping words)."""
+    import numpy as np
+    start = max(0.0, t - window)
+    raw = subprocess.run(["ffmpeg", "-v", "error", "-ss", f"{start:.3f}", "-t", f"{2 * window:.3f}",
+                          "-i", path, "-ac", "1", "-ar", "16000", "-f", "s16le", "-"],
+                         capture_output=True).stdout
+    a = np.frombuffer(raw, dtype=np.int16).astype(np.float32)
+    hop = 320
+    if len(a) < hop * 3:
+        return t
+    rms = np.sqrt(np.convolve(a ** 2, np.ones(hop) / hop, mode="valid")[::hop // 4])
+    return start + int(np.argmin(rms)) * (hop // 4) / 16000
+
+
 def variant_plan(letter, job, duration, has_audio):
     """Segments are (start, end, zoom) in source seconds."""
     full = [(0.0, duration, 1.0)]
@@ -100,6 +117,9 @@ def variant_plan(letter, job, duration, has_audio):
     if letter == "E":
         s, e = job["strong_moment"]
         s, e = max(0.0, float(s)), min(duration, float(e))
+        if has_audio:
+            s = max(0.0, snap_quiet(job["source"], s))
+            e = min(duration, snap_quiet(job["source"], e)) if e < duration - 0.3 else duration
         if s < 1.0:  # strong line is already near the top: just cut the lead-in
             segs = [(s, duration, 1.0)]
         else:        # cold open: strongest line first, then the full clip
@@ -149,7 +169,10 @@ def ass_escape(text):
     return text.replace("\\", "\\\\").replace("{", "(").replace("}", ")").replace("\n", "\\N")
 
 
-def write_ass(path, hook, cues, hook_secs=2.6):
+HOOK_SECS = 2.6
+
+
+def write_ass(path, hook, cues, hook_secs=HOOK_SECS, band=None):
     header = f"""[Script Info]
 ScriptType: v4.00+
 PlayResX: {W}
@@ -159,13 +182,17 @@ ScaledBorderAndShadow: yes
 
 [V4+ Styles]
 Format: Name, Fontname, Fontsize, PrimaryColour, SecondaryColour, OutlineColour, BackColour, Bold, Italic, Underline, StrikeOut, ScaleX, ScaleY, Spacing, Angle, BorderStyle, Outline, Shadow, Alignment, MarginL, MarginR, MarginV, Encoding
-Style: Hook,{FONT},76,&H00FFFFFF,&H00FFFFFF,&H00000000,&HB4000000,-1,0,0,0,100,100,0,0,3,18,0,8,{MARGIN_L},{MARGIN_R},{HOOK_TOP},1
+Style: Hook,{FONT},90,&H00FFFFFF,&H00FFFFFF,&H00000000,&HB4000000,-1,0,0,0,100,100,0,0,3,18,0,8,{MARGIN_L},{MARGIN_R},{HOOK_TOP},1
 Style: Cap,{FONT},60,&H00FFFFFF,&H00FFFFFF,&H00000000,&H64000000,-1,0,0,0,100,100,0,0,1,6,2,2,{MARGIN_L},{MARGIN_R},{CAPTION_BOTTOM},1
 
 [Events]
 Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text
 """
-    ev = [f"Dialogue: 1,{ass_time(0)},{ass_time(hook_secs)},Hook,,0,0,0,,{{\\fad(0,200)}}{ass_escape(hook)}"]
+    if band:  # centre the hook in the solid band drawn by build_filter
+        tag = f"{{\\an5\\pos({W // 2},{(band[0] + band[1]) // 2})\\bord5\\3c&H000000&\\4a&HFF&}}"
+    else:
+        tag = "{\\fad(0,200)}"
+    ev = [f"Dialogue: 1,{ass_time(0)},{ass_time(hook_secs)},Hook,,0,0,0,,{tag}{ass_escape(hook)}"]
     for a, b, text in cues:
         ev.append(f"Dialogue: 0,{ass_time(a)},{ass_time(b)},Cap,,0,0,0,,{ass_escape(text)}")
     with open(path, "w", encoding="utf-8") as f:
@@ -174,7 +201,7 @@ Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text
 
 # ---------- render ----------
 
-def build_filter(plan, has_audio, ass_path):
+def build_filter(plan, has_audio, ass_path, band=None):
     parts, labels = [], []
     for i, (s, e, z) in enumerate(plan["segments"]):
         v = (f"[0:v]trim=start={s:.3f}:end={e:.3f},setpts=PTS-STARTPTS,"
@@ -194,6 +221,9 @@ def build_filter(plan, has_audio, ass_path):
     v = f"[vc]setpts=PTS/{plan['speed']}"
     if plan["color"]:
         v += ",eq=contrast=1.06:saturation=1.10:gamma=0.98,colorbalance=rm=0.03:bm=-0.03"
+    if band:
+        v += (f",drawbox=x=0:y={band[0]}:w=iw:h={band[1] - band[0]}:color=black:t=fill"
+              f":enable='lt(t,{HOOK_SECS})'")
     v += f",fps={FPS},subtitles=filename='{ass_path}':fontsdir='{FONT_DIR}',format=yuv420p[vout]"
     parts.append(v)
     if has_audio:
@@ -209,11 +239,12 @@ def render_variant(job, letter, week, out_dir):
     out = os.path.join(out_dir, f"formed_{week}_{job['reel_id']}_{letter}.mp4")
     with tempfile.TemporaryDirectory() as td:
         ass = os.path.join(td, "subs.ass")
-        write_ass(ass, job["hooks"][letter], cues)
+        band = job.get("hook_band")
+        write_ass(ass, job["hooks"][letter], cues, band=band)
         cmd = ["ffmpeg", "-y", "-hide_banner", "-loglevel", "error", "-i", job["source"],
-               "-filter_complex", build_filter(plan, has_audio, ass), "-map", "[vout]"]
+               "-filter_complex", build_filter(plan, has_audio, ass, band), "-map", "[vout]"]
         cmd += ["-map", "[aout]", "-c:a", "aac", "-b:a", "192k"] if has_audio else ["-an"]
-        cmd += ["-c:v", "libx264", "-preset", "medium", "-crf", "18", "-movflags", "+faststart", out]
+        cmd += ["-c:v", "libx264", "-preset", "medium", "-crf", str(job.get("crf", 20)), "-movflags", "+faststart", out]
         run(cmd)
     out_dur, _ = probe(out)
     return dict(file=out, variant=letter, speed=plan["speed"], segments=len(plan["segments"]),
