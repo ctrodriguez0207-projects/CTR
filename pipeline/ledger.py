@@ -117,7 +117,7 @@ def main():
     c = sub.add_parser("check")
     for s in (r, c):
         s.add_argument("--reel", required=True)
-        s.add_argument("--variant", required=True, choices=list("ABCDE"))
+        s.add_argument("--variant", required=True, choices=list("ABCDEFGH"))
         s.add_argument("--platform", required=True, choices=PLATFORMS)
     r.add_argument("--week", required=True)
     r.add_argument("--post-id", required=True)

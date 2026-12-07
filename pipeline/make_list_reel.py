@@ -29,7 +29,13 @@ from PIL import Image
 
 W, H, FPS = 1080, 1920, 30
 HERE = os.path.dirname(os.path.abspath(__file__))
-FONT = os.path.join(HERE, "fonts", "Anton-Regular.ttf")
+FONT_DIR = os.path.join(HERE, "fonts")
+FONT = os.path.join(FONT_DIR, "Anton-Regular.ttf")  # numbers always use Anton
+# Title font per look, with a size multiplier (Bebas/Oswald run narrow and small).
+FONTS = {"A": ("Anton-Regular.ttf", 1.0), "B": ("BebasNeue-Regular.ttf", 1.15), "C": ("ArchivoBlack-Regular.ttf", 0.82),
+         "D": ("Oswald-Bold.ttf", 0.95), "E": ("Montserrat-Black.ttf", 0.8), "F": ("Anton-Regular.ttf", 1.0),
+         "G": ("ArchivoBlack-Regular.ttf", 0.82), "H": ("BebasNeue-Regular.ttf", 1.15)}
+MAX_TEXT_W = 980
 
 # Layout (1080x1920). IG top bar ~0-180, bottom caption/UI from ~1650, right button rail x>960 below y~1000.
 TITLE_Y, SUB_Y, CAT_Y = 205, 345, 425
@@ -128,8 +134,24 @@ def esc(t):
 
 # ---------- render ----------
 
-def render(series, series_dir, take, out, look_key, side):
+def fit_size(fontfile, text, size):
+    from PIL import ImageFont
+    while size > 30:
+        f = ImageFont.truetype(fontfile, size)
+        if f.getlength(text) + 16 <= MAX_TEXT_W:
+            return size
+        size -= 4
+    return size
+
+
+def render(series, series_dir, take, out, look_key, side, title_idx=None, mirror=False):
     look = LOOKS[look_key]
+    titles = series.get("titles") or [[series["title"], series["subtitle"]]]
+    if title_idx is None:
+        title_idx = sorted(LOOKS).index(look_key)
+    title, subtitle = titles[title_idx % len(titles)]
+    tfont, tmul = FONTS[look_key]
+    tfont = os.path.join(FONT_DIR, tfont)
     tl = align(series, take)
     dur = duration(take)
     total = dur + END_HOLD
@@ -141,15 +163,20 @@ def render(series, series_dir, take, out, look_key, side):
     inputs = ["-i", take]
     z = look["zoom"]
     chains = [f"[0:v]scale={W}:{H}:force_original_aspect_ratio=increase,crop={W}:{H},"
-              f"crop=iw/{z}:ih/{z},scale={W}:{H},setsar=1,fps={FPS},{look['grade']},"
+              f"crop=iw/{z}:ih/{z},scale={W}:{H},setsar=1,fps={FPS},{'hflip,' if mirror else ''}{look['grade']},"
               f"tpad=stop_mode=clone:stop_duration={END_HOLD}[v0]"]
     last = "v0"
     # Text: title, subtitle, numbers, category per window.
-    def dt(text, size, y, color="white", border=7, bcolor="black", x="(w-text_w)/2", enable=None):
+    def dt(text, size, y, color="white", border=7, bcolor="black", x="(w-text_w)/2", enable=None, font=FONT):
         e = f":enable='{enable}'" if enable else ""
-        return (f"drawtext=fontfile={FONT}:text='{esc(text)}':fontsize={size}:fontcolor={color}:"
+        return (f"drawtext=fontfile={font}:text='{esc(text)}':fontsize={size}:fontcolor={color}:"
                 f"borderw={border}:bordercolor={bcolor}:x={x}:y={y}{e}")
-    texts = [dt(series["title"], 128, TITLE_Y), dt(series["subtitle"], 66, SUB_Y, border=5)]
+    ts_ = fit_size(tfont, title, int(128 * tmul))
+    ss_ = fit_size(tfont, subtitle, int(66 * tmul))
+    cs_ = int(96 * tmul)
+    sub_y = TITLE_Y + int(ts_ * 1.12)
+    cat_y = sub_y + int(ss_ * 1.25)
+    texts = [dt(title, ts_, TITLE_Y, font=tfont), dt(subtitle, ss_, sub_y, border=5, font=tfont)]
     for i, y in enumerate(ROW_Y):
         texts.append(dt(f"{i + 1}.", 92, y - 58, x=str(lay["num_x"]), border=6))
     # A category's list stays up until the next one is under way, so its last item is seen for >= 0.7s.
@@ -159,7 +186,7 @@ def render(series, series_dir, take, out, look_key, side):
     for c, a, b in zip(tl, starts, ends):
         col = look["cat_color"]
         bcol = "white" if col == "black" else "black"
-        texts.append(dt(c["name"], 96, CAT_Y, color=col, border=6, bcolor=bcol,
+        texts.append(dt(c["name"], cs_, cat_y, color=col, border=6, bcolor=bcol, font=tfont,
                         enable=f"between(t,{a:.3f},{b:.3f})"))
     chains.append(f"[{last}]" + ",".join(texts) + "[vt]")
     last = "vt"
@@ -196,7 +223,7 @@ def render(series, series_dir, take, out, look_key, side):
          "-map", f"[{last}]", "-map", "[aout]", "-t", f"{total:.3f}",
          "-c:v", "libx264", "-preset", "medium", "-crf", "20", "-pix_fmt", "yuv420p", "-r", str(FPS),
          "-c:a", "aac", "-b:a", "160k", "-ar", "48000", "-movflags", "+faststart", out])
-    return dict(side=side, look=look_key, timeline=tl, duration=round(total, 2))
+    return dict(side=side, mirror=mirror, look=look_key, title=title, subtitle=subtitle, timeline=tl, duration=round(total, 2))
 
 
 def main():
@@ -207,6 +234,8 @@ def main():
     ap.add_argument("--look", default="A", choices=sorted(LOOKS))
     ap.add_argument("--side", default="left", choices=["left", "right"],
                     help="side the list goes on: the side away from the speaker")
+    ap.add_argument("--title-idx", type=int, help="which series title to use (default: by look)")
+    ap.add_argument("--mirror", action="store_true", help="flip the footage left-right (pass the side for the flipped frame)")
     ap.add_argument("--align-only", action="store_true")
     a = ap.parse_args()
     series = json.load(open(a.series))
@@ -214,7 +243,7 @@ def main():
         for c in align(series, a.take):
             print(c["name"], " | ".join(f"{p}@{t0:.2f}" for p, t0, _ in c["items"]))
         return
-    info = render(series, os.path.dirname(os.path.abspath(a.series)), a.take, a.out, a.look, a.side)
+    info = render(series, os.path.dirname(os.path.abspath(a.series)), a.take, a.out, a.look, a.side, a.title_idx, a.mirror)
     print(json.dumps(info))
 
 
