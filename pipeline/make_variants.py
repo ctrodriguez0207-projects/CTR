@@ -188,7 +188,7 @@ def ass_escape(text):
     return text.replace("\\", "\\\\").replace("{", "(").replace("}", ")").replace("\n", "\\N")
 
 
-HOOK_SECS = 2.6
+HOOK_SECS = 1.0  # user: on-screen text lasts about a second, then gets out of the way
 
 
 def write_ass(path, hook, cues, hook_secs=HOOK_SECS, band=None, hook_y=None):
@@ -202,7 +202,7 @@ ScaledBorderAndShadow: yes
 [V4+ Styles]
 Format: Name, Fontname, Fontsize, PrimaryColour, SecondaryColour, OutlineColour, BackColour, Bold, Italic, Underline, StrikeOut, ScaleX, ScaleY, Spacing, Angle, BorderStyle, Outline, Shadow, Alignment, MarginL, MarginR, MarginV, Encoding
 Style: Hook,{FONT},90,&H00FFFFFF,&H00FFFFFF,&H00000000,&HB4000000,-1,0,0,0,100,100,0,0,3,18,0,8,{MARGIN_L},{MARGIN_R},{HOOK_TOP},1
-Style: HookO,{FONT},84,&H00FFFFFF,&H00FFFFFF,&H00000000,&H80000000,-1,0,0,0,100,100,0,0,1,8,4,5,{MARGIN_L},{MARGIN_R},0,1
+Style: HookO,{FONT},62,&H00FFFFFF,&H00FFFFFF,&H00000000,&H80000000,-1,0,0,0,100,100,0,0,1,4,2,5,{MARGIN_L},{MARGIN_R},0,1
 Style: Cap,{FONT},60,&H00FFFFFF,&H00FFFFFF,&H00000000,&H64000000,-1,0,0,0,100,100,0,0,1,6,2,2,{MARGIN_L},{MARGIN_R},{CAPTION_BOTTOM},1
 
 [Events]
@@ -211,7 +211,7 @@ Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text
     if band:  # centre the hook in the solid band drawn by build_filter
         tag = f"{{\\an5\\pos({W // 2},{(band[0] + band[1]) // 2})\\bord5\\3c&H000000&\\4a&HFF&}}"
     elif hook_y:  # no box: bold white text with a thick black outline, centred at hook_y
-        tag = f"{{\\an5\\pos({W // 2},{hook_y})\\fad(0,200)}}"
+        tag = f"{{\\an5\\pos({W // 2},{hook_y})\\fad(120,200)}}"
     else:
         tag = "{\\fad(0,200)}"
     style = "HookO" if (hook_y and not band) else "Hook"
