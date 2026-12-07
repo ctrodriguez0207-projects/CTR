@@ -17,3 +17,5 @@ The manifest is `reports/<week or series>-manifest.csv`.
    params `{video_url, caption: ig_caption, trial_params: {graduation_strategy: "MANUAL"}}`.
 4. On success: `ledger.py record --week W --reel R --variant V --platform instagram_trial --post-id <media id> --status posted`,
    commit + push the ledger. On failure: retry once; if it fails again leave the row `ready_manual` and report.
+
+Caption rule: every ig_caption starts with the line `Comment "MEAL" for a custom meal plan` (the builders enforce this).

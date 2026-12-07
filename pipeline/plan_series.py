@@ -36,6 +36,8 @@ def main():
     if per_day > a.max_per_day:
         sys.exit(f"{per_day}/day needed but max is {a.max_per_day}; ask the user before raising it")
     caps = [l.rstrip("\n").replace("\\n", "\n") for l in open(f"reports/{a.series}-captions.txt") if l.strip()]
+    CTA_FIRST = 'Comment "MEAL" for a custom meal plan'  # always the caption's first line
+    caps = [c if c.startswith(CTA_FIRST) else f"{CTA_FIRST}\n\n{c}" for c in caps]
     times = slots(per_day)
     start = dt.date.fromisoformat(a.start)
     out, n = [], 0
