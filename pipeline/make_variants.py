@@ -98,6 +98,17 @@ def snap_quiet(path, t, window=0.3):
     return start + int(np.argmin(rms)) * (hop // 4) / 16000
 
 
+# Per-variant look so every edit is a visibly different file (Instagram judges "new" by the
+# uploaded file): its own colour grade, its own base zoom, and its own hook position.
+LOOKS = {
+    "A": dict(grade="eq=saturation=1.05,colorbalance=rm=0.03:gm=0.01:bm=-0.02", zoom=1.03, hook_dy=0),
+    "B": dict(grade="eq=contrast=1.04:saturation=0.98,colorbalance=rm=-0.02:bm=0.04", zoom=1.06, hook_dy=60),
+    "C": dict(grade="eq=contrast=1.10:saturation=1.12:gamma=0.97", zoom=1.0, hook_dy=-60),
+    "D": dict(grade="eq=contrast=1.06:saturation=1.10:gamma=0.98,colorbalance=rm=0.03:bm=-0.03", zoom=1.0, hook_dy=30),
+    "E": dict(grade="eq=saturation=0.90:gamma=1.03:contrast=1.03,vignette=PI/6", zoom=1.05, hook_dy=-30),
+}
+
+
 def variant_plan(letter, job, duration, has_audio):
     """Segments are (start, end, zoom) in source seconds."""
     full = [(0.0, duration, 1.0)]
@@ -126,6 +137,14 @@ def variant_plan(letter, job, duration, has_audio):
             segs = [(s, e, 1.0), (0.0, duration, 1.0)]
         return dict(segments=segs, speed=1.0, color=False)
     raise ValueError(letter)
+
+
+def with_look(letter, plan):
+    look = LOOKS[letter]
+    plan["segments"] = [(a, b, round(z * look["zoom"], 3)) for a, b, z in plan["segments"]]
+    plan["grade"] = look["grade"]
+    plan["hook_dy"] = look["hook_dy"]
+    return plan
 
 
 # ---------- captions ----------
@@ -223,8 +242,8 @@ def build_filter(plan, has_audio, ass_path, band=None):
     parts.append("".join(labels) + f"concat=n={n}:v=1:a={1 if has_audio else 0}"
                  + ("[vc][ac]" if has_audio else "[vc]"))
     v = f"[vc]setpts=PTS/{plan['speed']}"
-    if plan["color"]:
-        v += ",eq=contrast=1.06:saturation=1.10:gamma=0.98,colorbalance=rm=0.03:bm=-0.03"
+    if plan.get("grade"):
+        v += "," + plan["grade"]
     if band:
         v += (f",drawbox=x=0:y={band[0]}:w=iw:h={band[1] - band[0]}:color=black:t=fill"
               f":enable='lt(t,{HOOK_SECS})'")
@@ -238,13 +257,13 @@ def build_filter(plan, has_audio, ass_path, band=None):
 
 def render_variant(job, letter, week, out_dir):
     duration, has_audio = probe(job["source"])
-    plan = variant_plan(letter, job, duration, has_audio)
+    plan = with_look(letter, variant_plan(letter, job, duration, has_audio))
     cues = retime(parse_srt(job["captions"]), plan["segments"], plan["speed"]) if job.get("captions") else []
     out = os.path.join(out_dir, f"formed_{week}_{job['reel_id']}_{letter}.mp4")
     with tempfile.TemporaryDirectory() as td:
         ass = os.path.join(td, "subs.ass")
         band = job.get("hook_band")
-        write_ass(ass, job["hooks"][letter], cues, band=band, hook_y=job.get("hook_y"))
+        write_ass(ass, job["hooks"][letter], cues, band=band, hook_y=(job["hook_y"] + plan["hook_dy"]) if job.get("hook_y") else None)
         cmd = ["ffmpeg", "-y", "-hide_banner", "-loglevel", "error", "-i", job["source"],
                "-filter_complex", build_filter(plan, has_audio, ass, band), "-map", "[vout]"]
         cmd += ["-map", "[aout]", "-c:a", "aac", "-b:a", "192k"] if has_audio else ["-an"]
