@@ -103,9 +103,9 @@ def snap_quiet(path, t, window=0.3):
 LOOKS = {
     "A": dict(grade="eq=saturation=1.05,colorbalance=rm=0.03:gm=0.01:bm=-0.02", zoom=1.03, hook_dy=0),
     "B": dict(grade="eq=contrast=1.04:saturation=0.98,colorbalance=rm=-0.02:bm=0.04", zoom=1.06, hook_dy=60),
-    "C": dict(grade="eq=contrast=1.10:saturation=1.12:gamma=0.97", zoom=1.0, hook_dy=-60),
+    "C": dict(grade="eq=contrast=1.10:saturation=1.12:gamma=0.97", zoom=1.0, hook_dy=120),
     "D": dict(grade="eq=contrast=1.06:saturation=1.10:gamma=0.98,colorbalance=rm=0.03:bm=-0.03", zoom=1.0, hook_dy=30),
-    "E": dict(grade="eq=saturation=0.90:gamma=1.03:contrast=1.03,vignette=PI/6", zoom=1.05, hook_dy=-30),
+    "E": dict(grade="eq=saturation=0.90:gamma=1.03:contrast=1.03,vignette=PI/6", zoom=1.05, hook_dy=90),
 }
 
 
