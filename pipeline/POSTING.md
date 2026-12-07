@@ -8,6 +8,8 @@ The manifest is `reports/<week or series>-manifest.csv`.
 2. Confirm now is inside 10:00–20:00 America/New_York and no other Trial Reel posted in the last 60 min
    and fewer than the daily cap today (ledger `updated` timestamps). The cap is 5 unless the manifest row's
    `max_per_day` column says otherwise (the user allowed 6/day for the foods_cutting series). If not, skip and report.
+   One-day exception the user approved: on 2026-12-07 only, the foods_cutting posts (take3 G 18:44, take1 A 19:14,
+   take1 B 19:45 ET) may go out 25+ min after the previous Trial Reel instead of 60.
 3. Look up the row in `reports/<week>-manifest.csv`; Windsor `execute_action`:
    connector `instagram`, account `17841442270768334`, action `create_video_post`,
    params `{video_url, caption: ig_caption, trial_params: {graduation_strategy: "MANUAL"}}`.
