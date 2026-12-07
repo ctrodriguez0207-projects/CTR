@@ -1,7 +1,8 @@
 {
   "permissions": {
     "allow": [
-      "mcp__Windsor_ai__execute_action"
+      "mcp__Windsor_ai__execute_action",
+      "mcp__7ef6118c-4cde-4fad-96a0-d0f0d5d5ca32__execute_action"
     ]
   }
 }
