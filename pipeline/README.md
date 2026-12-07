@@ -32,7 +32,7 @@ and overlay images if any. Workflow per folder:
 1. Download everything to `raw/<series>/` (gitignored). Name images by what they show (`img/<item>.png`).
 2. Write `raw/<series>/series.json` (title, subtitle, categories → items with phrase + image).
 3. `python3 pipeline/make_list_reel.py raw/<series>/series.json TAKE --align-only` checks every item is heard.
-4. Render unique edits: each take × look (A–E), `--side` = the side away from the speaker.
-5. Send the user one finished edit before the series' first post. Then 3 Trial Reels a day,
-   10am–8pm ET, 60+ min apart, never the same file twice.
+4. Render 8 unique edits per take (looks A–H), `--side` = the side away from the speaker.
+5. Send the user one finished edit before the series' first post. Then post each take twice a day
+   for 4 days (8 edits per take), 10am–8pm ET, 60+ min apart, max 5 posts/day, never the same file twice.
 `make_list_reel.py` fits "numbered list" examples. A different example style needs a new template.

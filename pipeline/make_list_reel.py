@@ -47,6 +47,9 @@ LOOKS = {
     "C": dict(grade="eq=contrast=1.10:saturation=1.12:gamma=0.97", zoom=1.02, cat_color="white", anim="slide"),
     "D": dict(grade="eq=contrast=1.06:saturation=1.10:gamma=0.98,colorbalance=rm=0.03:bm=-0.03", zoom=1.06, cat_color="0x3DDC84", anim="drop"),
     "E": dict(grade="eq=saturation=0.92:gamma=1.03:contrast=1.03,vignette=PI/7", zoom=1.03, cat_color="0xFF5A36", anim="slide"),
+    "F": dict(grade="eq=brightness=0.02:saturation=1.08,colorbalance=rh=0.03:bh=-0.03", zoom=1.08, cat_color="0x4FC3F7", anim="fade"),
+    "G": dict(grade="eq=contrast=1.08:saturation=0.85:gamma=1.02,colorbalance=bs=0.03", zoom=1.01, cat_color="black", anim="drop"),
+    "H": dict(grade="eq=contrast=1.05:saturation=1.15,colorbalance=rm=0.04:gm=0.02:bm=-0.04,vignette=PI/6", zoom=1.05, cat_color="0xFFD400", anim="fade"),
 }
 
 
@@ -175,6 +178,8 @@ def render(series, series_dir, take, out, look_key, side):
             if look["anim"] == "slide":
                 xe = f"{x0:.0f}+{lay['slide'] * 70}*max(0\\,1-(t-{ts:.3f})/0.18)"
                 ye = f"{y0:.0f}"
+            elif look["anim"] == "fade":
+                xe, ye = f"{x0:.0f}", f"{y0:.0f}"
             else:
                 xe = f"{x0:.0f}"
                 ye = f"{y0:.0f}-60*max(0\\,1-(t-{ts:.3f})/0.18)"
