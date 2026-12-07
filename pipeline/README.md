@@ -25,3 +25,14 @@ python3 pipeline/ledger.py record --week 2026-W49 --reel <id> --variant A --plat
 Trial Reel slots: max 5/day, at least 60 min apart, 10am–8pm ET, spread over 7+ days.
 `ledger/posts.csv` is the dedup log (reel, variant, platform, slot, post ID, status). Rows stay
 `ready_manual` until a scheduler that supports Trial Reels returns a post ID.
+
+## Raw-footage series (from 2026-12-07)
+The user shares a Drive folder every few days with: one example video (the style to copy), raw takes,
+and overlay images if any. Workflow per folder:
+1. Download everything to `raw/<series>/` (gitignored). Name images by what they show (`img/<item>.png`).
+2. Write `raw/<series>/series.json` (title, subtitle, categories → items with phrase + image).
+3. `python3 pipeline/make_list_reel.py raw/<series>/series.json TAKE --align-only` checks every item is heard.
+4. Render unique edits: each take × look (A–E), `--side` = the side away from the speaker.
+5. Send the user one finished edit before the series' first post. Then 3 Trial Reels a day,
+   10am–8pm ET, 60+ min apart, never the same file twice.
+`make_list_reel.py` fits "numbered list" examples. A different example style needs a new template.
