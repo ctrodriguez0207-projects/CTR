@@ -36,3 +36,9 @@ and overlay images if any. Workflow per folder:
 5. Send the user one finished edit before the series' first post. Then post each take twice a day
    for 4 days (8 edits per take), 10am–8pm ET, 60+ min apart, max 5 posts/day, never the same file twice.
 `make_list_reel.py` fits "numbered list" examples. A different example style needs a new template.
+
+Looks I–Q (added 2026-12-08) give up to 17 unique edits per take. They use new fonts (Teko, Barlow Condensed,
+Alfa Slab One, Poppins, Rubik), title colours and boxes, coloured numbers, and `rise`/`sweep` image animations.
+Render them with `LOOKS="I J K" pipeline/render_series.sh ...`. J, L, N and P are mirrored.
+`series.json` needs one title per look (17). When several takes post on the same day, pass `--title-idx` so no
+title repeats that day. foods_cutting (Dec 8–12) runs at 9 posts a day: 3 edits per take, 30-minute gaps, approved by the user.
