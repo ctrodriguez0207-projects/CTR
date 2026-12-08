@@ -34,7 +34,10 @@ FONT = os.path.join(FONT_DIR, "Anton-Regular.ttf")  # numbers always use Anton
 # Title font per look, with a size multiplier (Bebas/Oswald run narrow and small).
 FONTS = {"A": ("Anton-Regular.ttf", 1.0), "B": ("BebasNeue-Regular.ttf", 1.15), "C": ("ArchivoBlack-Regular.ttf", 0.82),
          "D": ("Oswald-Bold.ttf", 0.95), "E": ("Montserrat-Black.ttf", 0.8), "F": ("Anton-Regular.ttf", 1.0),
-         "G": ("ArchivoBlack-Regular.ttf", 0.82), "H": ("BebasNeue-Regular.ttf", 1.15)}
+         "G": ("ArchivoBlack-Regular.ttf", 0.82), "H": ("BebasNeue-Regular.ttf", 1.15),
+         "I": ("Teko-Bold.ttf", 1.2), "J": ("BarlowCondensed-Black.ttf", 1.1), "K": ("AlfaSlabOne-Regular.ttf", 0.78),
+         "L": ("Poppins-Black.ttf", 0.76), "M": ("Rubik-Black.ttf", 0.8), "N": ("Teko-Bold.ttf", 1.2),
+         "O": ("BarlowCondensed-Black.ttf", 1.1), "P": ("AlfaSlabOne-Regular.ttf", 0.78), "Q": ("Poppins-Black.ttf", 0.76)}
 MAX_TEXT_W = 980
 
 # Layout (1080x1920). IG top bar ~0-180, bottom caption/UI from ~1650, right button rail x>960 below y~1000.
@@ -56,6 +59,23 @@ LOOKS = {
     "F": dict(grade="eq=brightness=0.02:saturation=1.08,colorbalance=rh=0.03:bh=-0.03", zoom=1.08, cat_color="0x4FC3F7", anim="fade"),
     "G": dict(grade="eq=contrast=1.08:saturation=0.85:gamma=1.02,colorbalance=bs=0.03", zoom=1.01, cat_color="black", anim="drop"),
     "H": dict(grade="eq=contrast=1.05:saturation=1.15,colorbalance=rm=0.04:gm=0.02:bm=-0.04,vignette=PI/6", zoom=1.05, cat_color="0xFFD400", anim="fade"),
+    # I-Q (added 2026-12-08): new fonts plus title colour / title box / number colour and two more image animations.
+    "I": dict(grade="eq=contrast=1.05:saturation=1.1,colorbalance=rm=0.05:gm=0.02:bm=-0.05", zoom=1.03, cat_color="0xFFD400",
+              anim="rise", title_color="0xFFD400"),
+    "J": dict(grade="eq=contrast=1.07:saturation=0.95,colorbalance=rm=-0.03:bm=0.05:bh=0.03", zoom=1.07, cat_color="white",
+              anim="sweep", title_box="black@0.75"),
+    "K": dict(grade="eq=contrast=1.14:saturation=1.05:gamma=0.95", zoom=1.0, cat_color="0xFF5A36", anim="slide", num_color="0xFFD400"),
+    "L": dict(grade="eq=contrast=1.02:saturation=0.8:gamma=1.04,vignette=PI/6", zoom=1.05, cat_color="0x3DDC84",
+              anim="fade", title_box="0xE53935@0.95"),
+    "M": dict(grade="eq=contrast=1.08:saturation=1.22,colorbalance=bs=0.02", zoom=1.02, cat_color="0x4FC3F7", anim="drop",
+              num_color="0x4FC3F7"),
+    "N": dict(grade="eq=contrast=1.12:saturation=0.35:gamma=1.0", zoom=1.04, cat_color="0xFFD400", anim="rise"),
+    "O": dict(grade="eq=saturation=1.08:gamma=1.02,colorbalance=rm=0.04:rh=0.03:bh=-0.04,vignette=PI/5", zoom=1.06,
+              cat_color="black", anim="sweep", title_color="0xFFD400"),
+    "P": dict(grade="eq=contrast=1.06:saturation=0.9,colorbalance=rs=-0.03:bs=0.04:bm=0.03", zoom=1.02, cat_color="white",
+              anim="drop", title_box="black@0.6"),
+    "Q": dict(grade="eq=brightness=0.02:contrast=1.04:saturation=1.12,colorbalance=rm=0.03:bm=-0.03", zoom=1.04,
+              cat_color="0xFF5A36", anim="rise", num_color="0xFF5A36"),
 }
 
 
@@ -167,18 +187,24 @@ def render(series, series_dir, take, out, look_key, side, title_idx=None, mirror
               f"tpad=stop_mode=clone:stop_duration={END_HOLD}[v0]"]
     last = "v0"
     # Text: title, subtitle, numbers, category per window.
-    def dt(text, size, y, color="white", border=7, bcolor="black", x="(w-text_w)/2", enable=None, font=FONT):
+    def dt(text, size, y, color="white", border=7, bcolor="black", x="(w-text_w)/2", enable=None, font=FONT, box=None):
         e = f":enable='{enable}'" if enable else ""
+        b = f":box=1:boxcolor={box}:boxborderw=16" if box else ""
         return (f"drawtext=fontfile={font}:text='{esc(text)}':fontsize={size}:fontcolor={color}:"
-                f"borderw={border}:bordercolor={bcolor}:x={x}:y={y}{e}")
+                f"borderw={0 if box else border}:bordercolor={bcolor}:x={x}:y={y}{b}{e}")
     ts_ = fit_size(tfont, title, int(128 * tmul))
     ss_ = fit_size(tfont, subtitle, int(66 * tmul))
     cs_ = int(96 * tmul)
     sub_y = TITLE_Y + int(ts_ * 1.12)
     cat_y = sub_y + int(ss_ * 1.25)
-    texts = [dt(title, ts_, TITLE_Y, font=tfont), dt(subtitle, ss_, sub_y, border=5, font=tfont)]
+    tcol, tbox = look.get("title_color", "white"), look.get("title_box")
+    if tbox:
+        sub_y += 14
+        cat_y += 28
+    texts = [dt(title, ts_, TITLE_Y, color=tcol, font=tfont, box=tbox),
+             dt(subtitle, ss_, sub_y, border=5, font=tfont, box=tbox)]
     for i, y in enumerate(ROW_Y):
-        texts.append(dt(f"{i + 1}.", 92, y - 58, x=str(lay["num_x"]), border=6))
+        texts.append(dt(f"{i + 1}.", 92, y - 58, color=look.get("num_color", "white"), x=str(lay["num_x"]), border=6))
     # A category's list stays up until the next one is under way, so its last item is seen for >= 0.7s.
     starts = [0.0] + [min(max(c["items"][0][1] - 0.15, p["items"][-1][1] + 0.7), c["items"][0][1] + 0.45)
                       for p, c in zip(tl, tl[1:])]
@@ -207,6 +233,12 @@ def render(series, series_dir, take, out, look_key, side, title_idx=None, mirror
                 ye = f"{y0:.0f}"
             elif look["anim"] == "fade":
                 xe, ye = f"{x0:.0f}", f"{y0:.0f}"
+            elif look["anim"] == "rise":
+                xe = f"{x0:.0f}"
+                ye = f"{y0:.0f}+60*max(0\\,1-(t-{ts:.3f})/0.18)"
+            elif look["anim"] == "sweep":
+                xe = f"{x0:.0f}-{lay['slide'] * 140}*max(0\\,1-(t-{ts:.3f})/0.22)"
+                ye = f"{y0:.0f}"
             else:
                 xe = f"{x0:.0f}"
                 ye = f"{y0:.0f}-60*max(0\\,1-(t-{ts:.3f})/0.18)"
